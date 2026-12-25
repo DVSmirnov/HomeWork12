@@ -1,19 +1,12 @@
-FROM python:3.10-alpine
+FROM python:3.12-slim
 
 WORKDIR /app
 
 COPY requirements.txt .
-
-RUN pip install -U pip
-RUN pip install -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN chmod 777 /app
-
-ENTRYPOINT ["rm", "allure-results"]
-ENTRYPOINT ["pytest", "--remote"]
-
-# docker build -t tests . (создание образа с тестами)
-# docker run --name tests_run tests:latest && docker cp tests_run:/app/allure-results . && allure serve allure-results  (запуск контейнера с тестами)
-# docker run --name tests_run tests:latest --browser firefox && docker cp tests_run:/app/allure-results . && allure serve allure-results (запуск тестов с параметрами)
+# Браузер живёт в отдельном контейнере Selenium. Аргументы из docker run
+# добавляются после этих и при повторе перекрывают их.
+ENTRYPOINT ["pytest", "--remote", "--executor=host.docker.internal", "--base_url=http://host.docker.internal:8081"]
